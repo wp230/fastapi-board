@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}개발 학습 기록{% endblock %} · DevLog</title>
+<link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/style.css">
+<script src="/static/main.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="/"><img src="/static/logo.svg" alt="" width="35">DevLog</a>
+<a class="tab" {% if request.url.path=='/' %}aria-current="page"{% endif %} href="/">홈</a>
+<a class="tab" {% if request.url.path.startswith('/posts') %}aria-current="page"{% endif %} href="/posts">전체 기록</a>
+<a class="btn" href="/posts/new"><span aria-hidden="true">＋</span> 새 기록</a>
+</nav></header>
+<main class="wrap">
+{% set notice = {'created':'기록을 저장했습니다.', 'edited':'기록을 수정했습니다.', 'deleted':'기록을 삭제했습니다.'}.get(request.query_params.get('done')) %}
+{% if notice %}<div role="status">{{ notice }}</div>{% endif %}
+{% block body %}{% endblock %}
+</main>
+</body></html>

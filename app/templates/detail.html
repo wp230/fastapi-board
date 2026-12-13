@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{post.title}}{% endblock %}
+{% block body %}
+<article class="narrow">
+<a href="/posts">← 전체 기록</a>
+<div class="meta"><span class="tag c{{categories.index(post.category)}}">{{post.category}}</span> #{{post.id}}</div>
+<h1>{{post.title}}</h1>
+<p class="dates">작성 {{post.created_at.strftime('%Y.%m.%d %H:%M')}}　 수정 {{post.updated_at.strftime('%Y.%m.%d %H:%M')}}</p>
+<div class="content">{{post.content}}</div>
+<div class="actions"><button class="danger" id="remove">삭제</button><a class="btn" href="/posts/{{post.id}}/edit">수정</a></div>
+<dialog aria-labelledby="confirm"><h2 id="confirm">이 기록을 삭제할까요?</h2><p>삭제한 기록은 복구할 수 없습니다.</p>
+<form class="actions" action="/posts/{{post.id}}/delete" method="post">
+<button type="button" autofocus id="cancel">취소</button><button class="btn red">삭제하기</button>
+</form></dialog></article>
+{% endblock %}
