@@ -1,0 +1,7 @@
+.agents/
+.venv/
+__pycache__/
+*.py[cod]
+*.db*
+.env
+.ruff_cache/
