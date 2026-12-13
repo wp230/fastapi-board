@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="hero">
+<div class="label">DEVLOG / LEARNING JOURNAL</div>
+<h1>오늘의 배움을 기록하세요<span>.</span></h1>
+<p>개발하며 배운 개념과 문제를 해결한 과정을 한곳에 모아보세요.</p>
+<a class="btn" href="/posts/new">기록 작성하기　↗</a>
+</section>
+<div class="heading"><h2>최근 기록</h2><a href="/posts">전체 보기　→</a></div>
+{% include 'rows.html' %}
+{% endblock %}

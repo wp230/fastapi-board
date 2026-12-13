@@ -6,7 +6,9 @@ from sqlalchemy.orm import DeclarativeBase, Session
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.getenv("DEVLOG_DB", ROOT.parent / "database.db")).resolve()
-engine = create_engine(f"sqlite:///{DB_PATH.as_posix()}", connect_args={"check_same_thread": False})
+engine = create_engine(
+    f"sqlite:///{DB_PATH.as_posix()}", connect_args={"check_same_thread": False}
+)
 
 
 class Base(DeclarativeBase):

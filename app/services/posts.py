@@ -10,7 +10,9 @@ class MissingPost(Exception):
 
 
 def view(row: Post) -> PostView:
-    return PostView(row.id, row.title, row.content, row.category, row.created_at, row.updated_at)
+    return PostView(
+        row.id, row.title, row.content, row.category, row.created_at, row.updated_at
+    )
 
 
 class PostService:
@@ -28,9 +30,13 @@ class PostService:
 
     def listing(self, q="", category="", page=1, limit=10):
         rows, total, current, pages = self.repo.search(q.strip(), category, page, limit)
-        return dict(posts=[view(row) for row in rows], total=total, page=current, pages=pages)
+        return dict(
+            posts=[view(row) for row in rows], total=total, page=current, pages=pages
+        )
 
-    def save(self, title: str, content: str, category: str, post_id: int | None = None) -> int:
+    def save(
+        self, title: str, content: str, category: str, post_id: int | None = None
+    ) -> int:
         post = self._find(post_id) if post_id is not None else Post()
         title, content = title.strip(), content.strip()
         if not title or len(title) > 100:
