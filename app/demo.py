@@ -1,4 +1,4 @@
-"""빈 장부에서만 실행하는 선택형 데모."""
+"""빈 게시판에서만 실행하는 선택형 데모."""
 
 from datetime import timedelta
 from sqlalchemy import select
