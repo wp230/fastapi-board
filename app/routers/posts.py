@@ -63,6 +63,7 @@ def submit(request, posts, title, content, category, post_id=None):
         values = dict(id=post_id, title=title, content=content, category=category)
         return screen(request, "form", 422, post=values, error=str(error))
     state = "edited" if post_id else "created"
+    # 상세 화면을 GET으로 열어 새로고침 시 폼 재전송을 막는다.
     return RedirectResponse(f"/posts/{saved}?done={state}", status_code=303)
 
 

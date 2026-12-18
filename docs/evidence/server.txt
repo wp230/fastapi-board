@@ -1,0 +1,16 @@
+INFO:     Started server process [24560]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:7871 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7873 - "POST /posts HTTP/1.1" 303 See Other
+INFO:     Started server process [24700]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:7881 - "GET /posts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7909 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7909 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7915 - "GET /static/logo.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7910 - "GET /static/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7919 - "GET /static/landscape.svg HTTP/1.1" 200 OK

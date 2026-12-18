@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-<a href="#서비스-소개">서비스 소개</a> · <a href="#화면">화면</a> · <a href="#실행-방법">실행 방법</a> · <a href="#시스템-아키텍처">시스템 아키텍처</a> · <a href="#검증">검증</a> · <a href="#트러블슈팅">트러블슈팅</a>
+<a href="#서비스-소개">서비스 소개</a> · <a href="#화면">화면</a> · <a href="#실행-방법">실행 방법</a> · <a href="#실행-결과">실행 결과</a> · <a href="#시스템-아키텍처">시스템 아키텍처</a> · <a href="#데이터베이스와-orm">ORM</a> · <a href="#ssr에서-rest-api로-전환한다면">REST 전환</a> · <a href="#검증">검증</a> · <a href="#트러블슈팅">트러블슈팅</a>
 </p>
 
 ---
@@ -51,7 +51,7 @@
 
 ## 실행 방법
 
-Python 3.10 이상과 Git이 필요합니다. 비공개 저장소에 접근할 수 있는 계정으로 복제하세요.
+Python 3.10 이상과 Git이 필요합니다.
 
 ```sh
 git clone https://github.com/wp230/fastapi-board.git
@@ -59,7 +59,12 @@ cd fastapi-board
 python -m venv .venv
 ```
 
-PowerShell에서는 `.\.venv\Scripts\Activate.ps1`, Bash에서는 `source .venv/bin/activate`로 가상환경을 활성화합니다.
+| 환경 | 가상환경 활성화 명령 |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS · Linux (Bash, Zsh) | `source .venv/bin/activate` |
+
+같은 터미널에서 의존성을 설치하고 서버를 실행합니다.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -68,7 +73,62 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 터미널에 `Application startup complete`가 표시되면 [localhost:8000](http://localhost:8000)을 엽니다. 종료는 Ctrl+C입니다. 로그인과 접근 제어가 없는 개인 실습용 서비스이므로 로컬에서만 실행하세요.
 
-처음 실행하면 프로젝트 루트에 빈 `database.db`가 생깁니다. 스크린샷처럼 예시 6건을 넣으려면 서버 실행 전에 `python -m app.demo`를 실행하세요. 글이 하나라도 있으면 추가하지 않습니다. 다른 파일을 쓰려면 실행 전에 환경변수 `DEVLOG_DB`에 DB 경로를 지정합니다.
+첫 실행 시 프로젝트 루트에 `database.db`가 생기고 빈 `posts` 테이블이 만들어집니다. 위 소개 화면처럼 예시 6건을 넣으려면 서버 실행 전에 `python -m app.demo`를 실행하세요. 글이 하나라도 있으면 추가하지 않습니다.
+
+다른 SQLite 파일을 쓰려면 서버 시작 전에 PowerShell에서 `$env:DEVLOG_DB = "practice.db"`, Bash에서 `export DEVLOG_DB=practice.db`를 실행합니다. 이 값은 파일 경로입니다. [database.py](app/database.py)가 작업 디렉터리를 기준으로 절대 경로를 구한 뒤 `sqlite:///`를 붙여 SQLAlchemy 연결 URL을 만듭니다.
+
+## 실행 결과
+
+2026년 12월 19일(KST) Windows에서 저장소를 새로 복제한 뒤 기본 설정으로 실행했습니다. 예시 데이터는 넣지 않았습니다.
+
+### 홈 화면과 서버 재시작
+
+Chrome에서 `http://localhost:8000/`에 접속하면 **오늘의 배움을 기록하세요.** 문구와 최근 기록이 표시됩니다. 글 한 건을 등록하고 서버를 재시작한 뒤 상세 화면과 홈에서 같은 제목을 확인했습니다.
+
+![localhost:8000 주소창과 최근 기록 SQLite in FastAPI](docs/evidence/browser.png)
+
+[Uvicorn 실행 로그](docs/evidence/server.txt)에서 첫 프로세스의 등록 요청과 두 번째 프로세스의 상세·홈 조회를 확인할 수 있습니다.
+
+```text
+INFO:     Started server process [24560]
+INFO:     Application startup complete.
+INFO:     127.0.0.1:7871 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7873 - "POST /posts HTTP/1.1" 303 See Other
+INFO:     Started server process [24700]
+INFO:     Application startup complete.
+INFO:     127.0.0.1:7881 - "GET /posts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7909 - "GET / HTTP/1.1" 200 OK
+```
+
+### database.db 생성과 저장 확인
+
+실행 전 PowerShell에서 `Test-Path database.db`의 결과는 `False`였습니다. 서버 시작 직후 프로젝트 루트에 8,192바이트의 `database.db`가 생성됐고 `SELECT count(*) FROM posts`의 결과는 0이었습니다. 등록 후 SQLite를 읽기 전용으로 열어 다음 결과를 확인했습니다.
+
+```text
+Get-Item database.db | Format-Table Name, Length
+Name        Length
+----        ------
+database.db   8192
+
+sqlite3 -readonly database.db ".tables"
+posts
+
+sqlite3 -readonly database.db "SELECT id,title,category FROM posts;"
+1|SQLite in FastAPI|Database
+```
+
+<details>
+<summary>실제 실행 명령과 출력을 이미지로 보기</summary>
+
+아래 이미지는 서버 로그와 PowerShell, SQLite 출력을 읽기 쉽게 렌더링한 자료입니다.
+
+![서버 시작과 요청 로그](docs/evidence/server.png)
+
+![database.db 파일과 테이블 목록](docs/evidence/database.png)
+
+![posts 스키마와 등록한 글](docs/evidence/query.png)
+
+</details>
 
 ## 시스템 아키텍처
 
@@ -87,7 +147,19 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 | 모델 | [Post](app/models/post.py) 한 개를 SQLite의 `posts` 테이블에 매핑합니다. 필드는 id, title, content, category, created_at, updated_at입니다. 시각은 한국 시간으로 기록합니다. |
 | 화면 | [Jinja2 템플릿](app/templates)이 서버에서 HTML을 생성합니다. 작성과 수정은 같은 폼을 쓰며 사용자 입력은 자동 이스케이프합니다. |
 
-### 요청 흐름
+### 계층을 분리하는 이유
+
+등록과 수정 라우터가 각각 검증과 SQL을 처리하면 같은 규칙을 여러 곳에서 수정해야 합니다. 한쪽만 고치면 등록할 때 거부한 공백 제목을 수정할 때 허용하는 문제가 생길 수 있습니다.
+
+| 변경 사례 | 계층을 분리하지 않은 경우 | 현재 구조에서 수정할 곳 |
+|---|---|---|
+| 공백 제목 거부 | 등록과 수정 경로의 검증을 각각 수정 | 공통 규칙은 `PostService.save()`에서 검사 |
+| 검색 대상에 본문 추가 | 화면 처리 코드에서 쿼리를 찾아 수정 | `PostRepository.search()`에서 조회 조건 변경 |
+| 없는 글 안내 변경 | 각 경로의 오류 응답을 확인 | [공통 예외 처리기](app/main.py)의 `missing()`에서 변경 |
+
+`GET /posts/1` 요청은 라우터의 `detail()` → `PostService.detail()` → `PostRepository.get()` → SQLite 순으로 글을 찾습니다. 서비스는 조회한 모델을 `PostView`로 변환합니다. 글이 없으면 `MissingPost`를 발생시키고 공통 처리기가 [error.html](app/templates/error.html)을 HTTP 404로 반환합니다. 사용자는 ‘전체 기록으로 돌아가기’로 목록을 열 수 있습니다.
+
+## HTTP 요청과 CRUD
 
 | GET으로 읽는 화면 | POST로 변경하는 작업 | 성공 후 이동 |
 |---|---|---|
@@ -96,13 +168,97 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 | `/posts/{id}/edit` | `/posts/{id}/edit` | 수정한 글 상세 |
 | `/posts/{id}` | `/posts/{id}/delete` | 전체 기록 |
 
-예를 들어 등록 요청에 성공하면 서버가 `303 See Other`와 새 글 주소를 보냅니다. 브라우저는 GET으로 해당 주소를 읽습니다. 이때 새로고침하면 상세 조회만 반복됩니다. 이 흐름이 PRG(Post-Redirect-Get)입니다. 입력 오류는 422, 없는 글은 404, DB 오류는 503 안내 화면을 반환합니다.
+POST 응답으로 상세 HTML을 바로 보내면 새로고침 시 브라우저가 같은 폼을 다시 전송할 수 있습니다. 등록에 성공하면 서버가 `303 See Other`와 새 글 주소를 보냅니다. 브라우저는 GET으로 해당 주소를 읽습니다. 이때 새로고침하면 상세 조회만 반복됩니다. 이 흐름이 PRG(Post-Redirect-Get)입니다. 입력 오류는 422, 없는 글은 404, DB 오류는 503 안내 화면을 반환합니다.
+
+## 데이터베이스와 ORM
+
+[앱 시작 시](app/main.py) `Base.metadata.create_all(engine)`이 없는 테이블을 생성합니다. 요청마다 `Depends(get_db)`가 SQLAlchemy 세션을 열고 저장소에 전달합니다. 저장소가 쓰기를 커밋하고 요청 처리가 끝나면 `with Session(...)` 블록을 벗어나 세션이 닫힙니다.
+
+```text
+PostRepository → Session → SQLite의 posts 테이블
+등록   Post() → add → commit           → INSERT
+조회   get 또는 select                 → SELECT → Post → PostView
+수정   조회한 Post의 속성 변경 → commit → UPDATE
+삭제   조회한 Post → delete → commit   → DELETE
+```
+
+### 모델 연관관계 변경 예시
+
+현재 모델은 `Post` 하나입니다. 댓글을 추가한다면 게시글 한 개에 댓글이 0개 이상 속하고 각 댓글은 게시글 하나를 참조합니다.
+
+```mermaid
+erDiagram
+    POST ||--o{ COMMENT : has
+    POST {
+        int id PK
+        string title
+    }
+    COMMENT {
+        int id PK
+        int post_id FK
+        string content
+    }
+```
+
+1. `Comment.post_id`에 외래키를 지정합니다. 양쪽 `relationship`의 `back_populates`는 상대 모델의 속성 이름을 가리킵니다.
+2. 기존 DB를 백업하고 두 모델을 메타데이터에 등록합니다. Alembic 등으로 마이그레이션을 만들어 검토한 뒤 적용합니다. `create_all()`은 기존 테이블의 열이나 제약 조건을 변경하지 않습니다.
+3. 저장소에 댓글 조회·저장을 추가하고 서비스에서 대상 글의 존재를 확인합니다. 아래 예시는 ORM으로 글을 삭제할 때 댓글도 삭제합니다. SQLite에서 외래키를 강제하려면 연결마다 `PRAGMA foreign_keys=ON`을 설정합니다.
+4. 테스트 DB에서 기존 글 보존, 한 글에 댓글 두 개 등록, 없는 글에 등록 거부, 글 삭제 후 댓글 제거를 확인합니다.
+
+```python
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+class Post(Base):
+    __tablename__ = "posts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # 기존 제목, 본문 등은 생략
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="post", cascade="all, delete-orphan"
+    )
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.id"))
+    content: Mapped[str]
+    post: Mapped[Post] = relationship(back_populates="comments")
+```
+
+## SSR에서 REST API로 전환한다면
+
+현재는 서버가 Jinja2로 HTML을 만드는 서버 사이드 렌더링(SSR)을 사용합니다. 화면을 별도 프런트엔드로 옮기고 FastAPI가 JSON을 제공하도록 바꾸면 다음처럼 역할이 달라집니다.
+
+| 작업 | 현재 SSR | REST API와 별도 프런트엔드 |
+|---|---|---|
+| 상세 조회 | `GET /posts/1` → `detail.html` | `GET /api/posts/1` → JSON을 받아 화면 구성 |
+| 등록 | HTML 폼 → `Form()` → 303 | `POST /api/posts` → 201과 새 글 ID → 프런트에서 상세 화면으로 이동 |
+| 수정·삭제 | 폼에서 편집·삭제 경로로 POST | 전체 교체는 PUT, 일부 변경은 PATCH, 삭제는 DELETE |
+| 오류 | 서버가 오류 문구와 폼을 렌더링 | 프런트가 입력값을 유지하고 422 필드 오류나 404 안내를 표시 |
+
+예를 들어 등록 라우터는 아래 Pydantic 모델로 JSON 요청을 받도록 바꿀 수 있습니다. 현재 서버의 `PostView`는 조회용 데이터 클래스입니다.
+
+```python
+from pydantic import BaseModel, Field
+
+
+class PostCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    content: str = Field(min_length=1)
+    category: str
+```
+
+라우터는 요청 모델의 값을 기존 `PostService.save()`에 전달합니다. 공백 제거와 카테고리 검사는 서비스에서 계속 수행하고 저장소도 재사용합니다. HTML을 반환하던 예외 처리기는 API 요청에 JSON 오류를 보내야 합니다. 프런트엔드는 목록·폼·상세 템플릿을 대체하고 요청 중 표시, 저장 후 이동, 실패 시 재시도도 처리합니다.
 
 ## 검증
 
 ```sh
 python -m unittest discover -v
-python -c "import sqlite3; print(sqlite3.connect('database.db').execute('SELECT id, title, category FROM posts ORDER BY id DESC LIMIT 5').fetchall())"
+python -c "import sqlite3; print(sqlite3.connect('file:database.db?mode=ro', uri=True).execute('SELECT id, title, category FROM posts ORDER BY id DESC LIMIT 5').fetchall())"
 ```
 
 두 번째 명령은 기본 DB를 직접 조회합니다. [자동 테스트 26개](tests/test_http.py)는 별도 포트의 Uvicorn과 임시 SQLite 파일을 사용합니다. Windows에서 Python 3.10.9와 3.12.6으로 각각 통과했습니다.
